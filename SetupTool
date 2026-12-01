@@ -1,0 +1,28 @@
+#!/data/data/com.termux/files/usr/bin/bash
+
+clear
+
+echo "========== TOOL INSTALLER =========="
+
+echo "[1/5] Cấp quyền truy cập bộ nhớ..."
+termux-setup-storage
+
+echo "[2/5] Cập nhật Termux..."
+pkg update -y && pkg upgrade -y || exit 1
+
+echo "[3/5] Cài Python và công cụ..."
+pkg install python curl wget git -y || exit 1
+
+echo "[4/5] Nhập link Tool..."
+read -p "URL: " URL
+
+if [ -z "$URL" ]; then
+    echo "Thiếu đường link!"
+    exit 1
+fi
+
+mkdir -p /sdcard/Download
+curl -fL "$URL" -o /sdcard/Download/Tool.py || exit 1
+
+echo "[5/5] Hoàn tất tải Tool!"
+echo "Vị trí: /sdcard/Download/Tool.py"
