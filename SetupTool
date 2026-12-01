@@ -42,7 +42,7 @@ yes | pkg install python curl procps tsu -y > /dev/null 2>&1
 
 draw_ui 3 "Đang tải file Tool-Rejoin.py..." "[███████████████████░]" 95
 mkdir -p /sdcard/Download
-curl -Ls "https://raw.githubusercontent.com/USERNAME/REPO/main/Tool.py" -o /sdcard/Download/Tool-Rejoin.py > /dev/null 2>&1
+curl -Ls "https://raw.githubusercontent.com/tdat-0303/Tool-Rejoin/refs/heads/main/Tool-Rejoin.py" -o /sdcard/Download/Tool-Rejoin.py > /dev/null 2>&1
 
 clear
 
