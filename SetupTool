@@ -12,7 +12,7 @@ yes | pkg upgrade
 yes | pkg install python curl procps tsu -y
 
 mkdir -p /sdcard/Download
-curl -Ls "https://raw.githubusercontent.com/tdat-0303/Tool-Rejoin/refs/heads/main/Tool-Rejoin.py" -o /sdcard/Download/Tool.py
+curl -Ls "https://raw.githubusercontent.com/tdat-0303/Tool-Rejoin/refs/heads/main/Tool-Rejoin.py" -o /sdcard/Download/Tool-Rejoin.py
 
 clear
 
