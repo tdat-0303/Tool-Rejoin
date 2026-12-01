@@ -1,20 +1,50 @@
 #!/bin/bash
-cd ~
 
+C="\033[96m"
+G="\033[92m"
+Y="\033[93m"
+R="\033[91m"
+W="\033[97m"
+B="\033[1m"
+X="\033[0m"
+
+draw_ui() {
+    local step=$1
+    local title="$2"
+    local bar="$3"
+    local pct=$4
+    clear
+    echo -e "${C}${B}╭────────────────────────────────────────────────────╮${X}"
+    echo -e "${C}${B}│            TDAT REJOIN - AUTO INSTALLER            │${X}"
+    echo -e "${C}${B}├────────────────────────────────────────────────────┤${X}"
+    echo -e "${C}│${X}  ${W}Bước hiện tại :${X} ${G}[${step}/3] ${title}${X}"
+    echo -e "${C}│${X}  ${W}Tiến trình    :${X} ${G}${bar}${X} ${W}${pct}%${X}"
+    echo -e "${C}${B}╰────────────────────────────────────────────────────╯${X}"
+    echo ""
+}
+
+draw_ui 1 "Cấp quyền truy cập bộ nhớ..." "[███████░░░░░░░░░░░░░]" 33
+cd ~
 if [ -e "/data/data/com.termux/files/home/storage" ]; then
     rm -rf /data/data/com.termux/files/home/storage
 fi
 termux-setup-storage
+echo -e "${Y}  [*] Vui lòng bấm 'Cho phép' (Allow) trên thông báo điện thoại...${X}"
 sleep 3
 
-yes | pkg update
-yes | pkg upgrade
-yes | pkg install python curl procps tsu -y
+draw_ui 2 "Đang cập nhật & cài đặt Package..." "[██████████████░░░░░░]" 66
+echo -e "${C}  [*] Đang chạy pkg update & upgrade...${X}"
+yes | pkg update > /dev/null 2>&1
+yes | pkg upgrade > /dev/null 2>&1
 
+echo -e "${C}  [*] Đang cài đặt python, curl, procps, tsu...${X}"
+yes | pkg install python curl procps tsu -y > /dev/null 2>&1
+
+draw_ui 3 "Đang tải file Tool-Rejoin.py..." "[███████████████████░]" 95
 mkdir -p /sdcard/Download
-curl -Ls "https://raw.githubusercontent.com/tdat-0303/Tool-Rejoin/refs/heads/main/Tool-Rejoin.py" -o /sdcard/Download/Tool-Rejoin.py
+curl -Ls "https://raw.githubusercontent.com/USERNAME/REPO/main/Tool.py" -o /sdcard/Download/Tool-Rejoin.py > /dev/null 2>&1
 
 clear
 
-echo "Đã Hoàn Thành Cài Package & File."
-echo " HDSD: Gõ "cd/sdcard/download && python Tool-Rejoin.py"
+echo -e "${G}${B}Đã Hoàn Thành Cài Package & File.${X}"
+echo -e "${Y}HD Chạy Tool: Gõ \"cd /sdcard/Download && python Tool-Rejoin.py\"${X}"
