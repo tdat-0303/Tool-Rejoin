@@ -1,14 +1,24 @@
 #!/bin/bash
 cd ~
+
+# B1. Cấp quyền truy cập bộ nhớ
 if [ -e "/data/data/com.termux/files/home/storage" ]; then
     rm -rf /data/data/com.termux/files/home/storage
 fi
 termux-setup-storage
-sleep 2
+sleep 3
 
+# B2. Cài Package
 yes | pkg update
 yes | pkg upgrade
 yes | pkg install python curl procps tsu -y
 
+# B3. Cài File Tool
+mkdir -p /sdcard/Download
 curl -Ls "https://raw.githubusercontent.com/tdat-0303/Tool-Rejoin/refs/heads/main/Tool-Rejoin.py" -o /sdcard/Download/Tool.py
-echo "Cai dat hoan tat! Chay tool bang lenh: python /sdcard/Download/Tool.py"
+
+# B4. Clear Console
+clear
+
+# B5. Thông báo hoàn thành
+echo "Đã Hoàn Thành Cài Package & File."
