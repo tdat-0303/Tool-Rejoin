@@ -1,8 +1,3 @@
-# -*- coding: utf-8 -*-
-# ==============================================================
-# Protected by MTĐ TOOL (Mandatory Watermark & Anti-Tamper)
-# [!] CẢNH BÁO: Nghiêm cấm mọi hành vi xóa/sửa chữ ký hoặc bẻ khóa!
-# ==============================================================
 import base64, zlib, marshal, sys, hashlib, platform, uuid, traceback
 from datetime import datetime
 
