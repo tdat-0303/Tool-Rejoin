@@ -1,28 +1,111 @@
+
 #!/data/data/com.termux/files/usr/bin/bash
 
 clear
 
-echo "========== TOOL INSTALLER =========="
+BLUE='\033[1;34m'
+CYAN='\033[1;36m'
+GREEN='\033[1;32m'
+RED='\033[1;31m'
+YELLOW='\033[1;33m'
+RESET='\033[0m'
 
-echo "[1/5] Cấp quyền truy cập bộ nhớ..."
+TOOL_URL="https://raw.githubusercontent.com/tdat-0303/Tool-Rejoin/refs/heads/main/Tool-Rejoin.py"
+
+echo -e "${CYAN}"
+echo "======================================"
+echo "           TDAT TOOL INSTALLER"
+echo "======================================"
+echo -e "${RESET}"
+
+echo -e "${BLUE}[1/7] Yêu cầu quyền truy cập bộ nhớ...${RESET}"
 termux-setup-storage
 
-echo "[2/5] Cập nhật Termux..."
-pkg update -y && pkg upgrade -y || exit 1
+echo -e "${BLUE}[2/7] Đang cập nhật Termux...${RESET}"
+pkg update -y && pkg upgrade -y || {
+    echo -e "${RED}Cập nhật thất bại!${RESET}"
+    exit 1
+}
 
-echo "[3/5] Cài Python và công cụ..."
-pkg install python curl wget git -y || exit 1
+echo -e "${BLUE}[3/7] Đang cài package...${RESET}"
+pkg install python curl wget git -y || {
+    echo -e "${RED}Cài package thất bại!${RESET}"
+    exit 1
+}
 
-echo "[4/5] Nhập link Tool..."
-read -p "URL: " URL
+python -m pip install --upgrade pip
 
-if [ -z "$URL" ]; then
-    echo "Thiếu đường link!"
+WORK_DIR="$HOME/TDAT-TOOL"
+
+mkdir -p "$WORK_DIR" || exit 1
+cd "$WORK_DIR" || exit 1
+
+TOOL_NAME=$(basename "${TOOL_URL%%\?*}")
+
+if [[ "$TOOL_NAME" != *.py ]]; then
+    echo -e "${RED}URL không trỏ tới file .py hợp lệ!${RESET}"
     exit 1
 fi
 
-mkdir -p /sdcard/Download
-curl -fL "$URL" -o /sdcard/Download/Tool.py || exit 1
+echo -e "${BLUE}[4/7] Đang tải Tool...${RESET}"
 
-echo "[5/5] Hoàn tất tải Tool!"
-echo "Vị trí: /sdcard/Download/Tool.py"
+curl -fL --retry 3 "$TOOL_URL" -o "$TOOL_NAME" || {
+    echo -e "${RED}Tải Tool thất bại!${RESET}"
+    exit 1
+}
+
+if [ ! -s "$TOOL_NAME" ]; then
+    echo -e "${RED}File Tool bị trống!${RESET}"
+    exit 1
+fi
+
+echo -e "${BLUE}[5/7] Đang kiểm tra requirements.txt...${RESET}"
+
+REQ_URL="${TOOL_URL%/*}/requirements.txt"
+
+if curl -fsSL "$REQ_URL" -o requirements.txt; then
+    echo -e "${GREEN}Đã tìm thấy requirements.txt!${RESET}"
+
+    python -m pip install -r requirements.txt || {
+        echo -e "${RED}Cài thư viện thất bại!${RESET}"
+        exit 1
+    }
+else
+    rm -f requirements.txt
+    echo -e "${YELLOW}Không tìm thấy requirements.txt.${RESET}"
+fi
+
+echo -e "${BLUE}[6/7] Kiểm tra file Tool...${RESET}"
+
+if [ ! -s "$TOOL_NAME" ]; then
+    echo -e "${RED}File Tool không hợp lệ!${RESET}"
+    exit 1
+fi
+
+echo -e "${GREEN}[7/7] Cài đặt hoàn tất!${RESET}"
+
+echo
+echo "======================================"
+echo "          INSTALL SUCCESS"
+echo "======================================"
+echo
+echo "Tên Tool : $TOOL_NAME"
+echo "Thư mục  : $WORK_DIR"
+echo
+
+read -r -p "Bạn có muốn chạy Tool ngay? (y/n): " RUN_TOOL
+
+if [[ "$RUN_TOOL" =~ ^[Yy]$ ]]; then
+    echo
+    echo -e "${CYAN}Đang khởi chạy TDAT TOOL...${RESET}"
+    echo
+    python "$WORK_DIR/$TOOL_NAME"
+else
+    echo
+    echo -e "${GREEN}Bạn có thể chạy Tool bằng lệnh:${RESET}"
+    echo
+    echo "python \"$WORK_DIR/$TOOL_NAME\""
+fi
+
+echo
+echo -e "${CYAN}TDAT TOOL INSTALLER COMPLETED!${RESET}"
