@@ -60,16 +60,27 @@ spin() {
     return $rc
 }
 
+LOG="$HOME/.tdat_install.log"
+export DEBIAN_FRONTEND=noninteractive
+
 run_task() {
     local msg="$1"
     local ok="$2"
     local cmd="$3"
-    bash -c "$cmd" > /dev/null 2>&1 &
+    : > "$LOG"
+    bash -c "$cmd" < /dev/null > "$LOG" 2>&1 &
     spin $! "$msg"
-    if [ $? -eq 0 ]; then
+    local rc=$?
+    if [ $rc -ne 0 ]; then
+        log_warn "Lỗi lần 1 (mã $rc), đang thử lại..."
+        bash -c "$cmd" > "$LOG" 2>&1
+        rc=$?
+    fi
+    if [ $rc -eq 0 ]; then
         log_success "$ok"
     else
-        log_error "Thất bại: $msg"
+        log_error "Thất bại: $msg (mã $rc)"
+        tail -n 5 "$LOG" | sed 's/^/      /'
     fi
 }
 
@@ -87,12 +98,12 @@ log_success "Đã cấp quyền bộ nhớ"
 sleep 1
 
 begin_step 2 "Cập nhật hệ thống (pkg update & upgrade)"
-run_task "Đang chạy pkg update..." "Đã cập nhật danh sách gói" "yes | pkg update"
-run_task "Đang chạy pkg upgrade..." "Đã nâng cấp hệ thống" "yes | pkg upgrade"
+run_task "Đang chạy pkg update..." "Đã cập nhật danh sách gói" "yes | pkg update -y -o Dpkg::Options::=--force-confnew"
+run_task "Đang chạy pkg upgrade..." "Đã nâng cấp hệ thống" "yes | pkg upgrade -y -o Dpkg::Options::=--force-confnew"
 sleep 1
 
 begin_step 3 "Cài đặt Python, Curl, Procps & Tsu"
-run_task "Đang cài: python · curl · procps · tsu..." "Đã cài các package cơ bản" "yes | pkg install python curl procps tsu -y"
+run_task "Đang cài: python · curl · procps · tsu..." "Đã cài các package cơ bản" "yes | pkg install python curl procps tsu -y -o Dpkg::Options::=--force-confnew"
 sleep 1
 
 begin_step 4 "Cài đặt thư viện Python"
