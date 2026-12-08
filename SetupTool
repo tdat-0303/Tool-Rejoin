@@ -1,14 +1,14 @@
-#!/bin/bash
+#!/data/data/com.termux/files/usr/bin/bash
 
-C="\033[96m"
-G="\033[92m"
-Y="\033[93m"
-R="\033[91m"
-W="\033[97m"
-M="\033[95m"
-B="\033[1m"
-D="\033[2m"
-X="\033[0m"
+C='\033[96m'
+G='\033[92m'
+Y='\033[93m'
+R='\033[91m'
+W='\033[97m'
+M='\033[95m'
+B='\033[1m'
+D='\033[2m'
+X='\033[0m'
 
 draw_header() {
     clear
@@ -27,9 +27,9 @@ spinner() {
     local msg="$2"
     local spin='⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏'
     local i=0
-    while kill -0 $pid 2>/dev/null; do
-        i=$(( (i+1) % 10 ))
-        printf "\r  ${C}➜${X} ${W}%s ${Y}%s${X}" "$msg" "${spin:$i:1}"
+    while kill -0 "$pid" 2>/dev/null; do
+        i=$(( (i + 1) % 10 ))
+        printf "\r  ${C}➜${X} ${W}%s ${Y}%s${X}  " "$msg" "${spin:$i:1}"
         sleep 0.1
     done
     printf "\r\033[K"
@@ -40,17 +40,17 @@ log_success() { echo -e "  ${G}✔${X} ${G}$1${X}"; }
 log_warn()    { echo -e "  ${Y}⚠${X} ${Y}$1${X}"; }
 log_error()   { echo -e "  ${R}✘${X} ${R}$1${X}"; }
 
+# ─── BƯỚC 1 ───
 draw_header
-
 echo -e "  ${C}┌──────────────────────────────────────────────────────┐${X}"
 echo -e "  ${C}│${X}  ${W}${B}BƯỚC 1/4${X}  ${G}${B}Cấp quyền truy cập bộ nhớ${X}"
 echo -e "  ${C}└──────────────────────────────────────────────────────┘${X}"
 echo ""
 
-cd ~ || exit 1
+cd "$HOME" || exit 1
 
-if [ -e "/data/data/com.termux/files/home/storage" ]; then
-    rm -rf /data/data/com.termux/files/home/storage
+if [ -e "$HOME/storage" ]; then
+    rm -rf "$HOME/storage"
     log_info "Đã xoá liên kết storage cũ"
 fi
 
@@ -60,6 +60,7 @@ sleep 3
 log_success "Đã cấp quyền bộ nhớ"
 sleep 1
 
+# ─── BƯỚC 2 ───
 draw_header
 echo -e "  ${C}┌──────────────────────────────────────────────────────┐${X}"
 echo -e "  ${C}│${X}  ${W}${B}BƯỚC 2/4${X}  ${G}${B}Cập nhật hệ thống${X}"
@@ -77,6 +78,7 @@ spinner $! "Đang nâng cấp hệ thống"
 log_success "Đã nâng cấp hệ thống"
 sleep 1
 
+# ─── BƯỚC 3 ───
 draw_header
 echo -e "  ${C}┌──────────────────────────────────────────────────────┐${X}"
 echo -e "  ${C}│${X}  ${W}${B}BƯỚC 3/4${X}  ${G}${B}Cài đặt Python & các package${X}"
@@ -94,6 +96,7 @@ spinner $! "Đang cài Pillow"
 log_success "Đã cài thư viện Pillow"
 sleep 1
 
+# ─── BƯỚC 4 ───
 draw_header
 echo -e "  ${C}┌──────────────────────────────────────────────────────┐${X}"
 echo -e "  ${C}│${X}  ${W}${B}BƯỚC 4/4${X}  ${G}${B}Tải file Tool-Rejoin.py${X}"
@@ -113,6 +116,7 @@ else
 fi
 sleep 1
 
+# ─── HOÀN TẤT ───
 clear
 draw_header
 
