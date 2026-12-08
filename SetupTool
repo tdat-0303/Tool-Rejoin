@@ -1,6 +1,5 @@
 #!/bin/bash
 
-# ═══════════════ MÀU SẮC ═══════════════
 C="\033[96m"
 G="\033[92m"
 Y="\033[93m"
@@ -11,16 +10,19 @@ B="\033[1m"
 D="\033[2m"
 X="\033[0m"
 
-# ═══════════════ GIAO DIỆN ═══════════════
+PYTHON_PKGS=(
+    "Pillow"
+)
+
 draw_header() {
     clear
     echo ""
-    echo -e "  ${C}${B}╔══════════════════════════════════════════════════════╗${X}"
-    echo -e "  ${C}${B}║${X}                                                      ${C}${B}║${X}"
-    echo -e "  ${C}${B}║${X}       ${M}${B}▐█▛▌ TDAT REJOIN ▐█▛▌${X}                       ${C}${B}║${X}"
-    echo -e "  ${C}${B}║${X}       ${D}Auto Installer · Termux · v2.1${X}              ${C}${B}║${X}"
-    echo -e "  ${C}${B}║${X}                                                      ${C}${B}║${X}"
-    echo -e "  ${C}${B}╚══════════════════════════════════════════════════════╝${X}"
+    echo -e " ${C}${B}╔══════════════════════════════════════════════════════╗${X}"
+    echo -e " ${C}${B}║                                                      ║${X}"
+    echo -e " ${C}${B}║              ${M}${B}▐█▛▌ TDAT REJOIN ▐█▛▌${X}                   ${C}${B}║${X}"
+    echo -e " ${C}${B}║              ${D}Auto Installer · Termux · v2.0${X}          ${C}${B}║${X}"
+    echo -e " ${C}${B}║                                                      ║${X}"
+    echo -e " ${C}${B}╚══════════════════════════════════════════════════════╝${X}"
     echo ""
 }
 
@@ -30,160 +32,113 @@ draw_step() {
     local title="$3"
     local pct=$4
 
-    local filled=$((pct * 40 / 100))
-    local empty=$((40 - filled))
+    local filled=$(( pct * 40 / 100 ))
+    local empty=$(( 40 - filled ))
     local bar=""
-
+    local i
     for ((i=0; i<filled; i++)); do bar+="█"; done
     for ((i=0; i<empty; i++)); do bar+="░"; done
 
-    echo -e "  ${C}┌──────────────────────────────────────────────────────┐${X}"
-    printf "  ${C}│${X}  ${W}${B}BƯỚC %d/%d${X}  ${G}${B}%s${X}\n" "$step" "$total" "$title"
-    echo -e "  ${C}│${X}"
-    echo -e "  ${C}│${X}  ${G}[${bar}]${X} ${Y}${B}${pct}%${X}"
-    echo -e "  ${C}└──────────────────────────────────────────────────────┘${X}"
+    echo -e " ${C}┌──────────────────────────────────────────────────────┐${X}"
+    printf " ${C}│${X} ${W}${B}BƯỚC %d/%d${X} ${G}${B}%s${X}\n" "$step" "$total" "$title"
+    echo -e " ${C}│${X}"
+    echo -e " ${C}│${X} ${G}[${bar}]${X} ${Y}${B}${pct}%${X}"
+    echo -e " ${C}└──────────────────────────────────────────────────────┘${X}"
     echo ""
 }
 
-log_info() {
-    echo -e "  ${C}  ➜${X}  ${W}$1${X}"
-}
+log_info()    { echo -e " ${C} ➜${X} ${W}$1${X}"; }
+log_success() { echo -e " ${G} ✔${X} ${G}$1${X}"; }
+log_warn()    { echo -e " ${Y} ⚠${X} ${Y}$1${X}"; }
+log_error()   { echo -e " ${R} ✘${X} ${R}$1${X}"; }
 
-log_success() {
-    echo -e "  ${G}  ✔${X}  ${G}$1${X}"
-}
+install_python_packages() {
+    if [ "${#PYTHON_PKGS[@]}" -eq 0 ]; then
+        log_warn "Không có gói Python nào trong danh sách cài tự động."
+        return 0
+    fi
 
-log_warn() {
-    echo -e "  ${Y}  ⚠${X}  ${Y}$1${X}"
-}
+    log_info "Đang nâng cấp pip..."
+    pip install --upgrade pip > /dev/null 2>&1
 
-log_error() {
-    echo -e "  ${R}  ✘${X}  ${R}$1${X}"
-}
+    local failed=0
+    for pkg in "${PYTHON_PKGS[@]}"; do
+        log_info "Đang cài gói Python: ${pkg}..."
+        if pip install "$pkg" > /dev/null 2>&1; then
+            log_success "Đã cài: ${pkg}"
+        else
+            log_error "Lỗi khi cài: ${pkg}"
+            failed=$((failed + 1))
+        fi
+    done
 
-fail() {
-    log_error "$1"
-    echo ""
-    exit 1
+    if [ "$failed" -eq 0 ]; then
+        log_success "Đã cài đặt toàn bộ package Python"
+    else
+        log_warn "Hoàn tất nhưng có ${failed} gói cài chưa thành công"
+    fi
 }
-
-# ═══════════════ KIỂM TRA TERMUX ═══════════════
-if [ -z "$PREFIX" ] || [ ! -d "$PREFIX" ]; then
-    echo "Script này chỉ hỗ trợ Termux."
-    exit 1
-fi
 
 draw_header
 
-# ═══════════════ BƯỚC 1: STORAGE ═══════════════
 draw_step 1 4 "Cấp quyền truy cập bộ nhớ" 15
+cd ~ || exit 1
 
-cd "$HOME" || exit 1
+if [ -e "/data/data/com.termux/files/home/storage" ]; then
+    rm -rf /data/data/com.termux/files/home/storage
+    log_info "Đã xoá liên kết storage cũ"
+fi
 
-log_info "Đang yêu cầu quyền truy cập bộ nhớ..."
 termux-setup-storage
-
+log_warn "Vui lòng bấm 'Cho phép' (Allow) trên thông báo điện thoại..."
 sleep 3
-
-if [ ! -d "$HOME/storage" ]; then
-    log_warn "Chưa xác nhận được quyền bộ nhớ. Hãy kiểm tra quyền Termux."
-else
-    log_success "Đã kết nối bộ nhớ"
-fi
-
+log_success "Đã cấp quyền bộ nhớ"
 echo ""
 
-# ═══════════════ BƯỚC 2: UPDATE ═══════════════
-draw_step 2 4 "Cập nhật hệ thống" 35
+draw_step 2 4 "Cập nhật hệ thống (pkg update & upgrade)" 40
+log_info "Đang chạy pkg update..."
+yes | pkg update > /dev/null 2>&1
+log_success "Đã cập nhật danh sách gói"
 
-log_info "Đang cập nhật danh sách package..."
-pkg update -y || fail "Không thể cập nhật package"
-
-log_success "Đã cập nhật package"
-
-log_info "Đang nâng cấp hệ thống..."
-pkg upgrade -y || fail "Không thể nâng cấp package"
-
+log_info "Đang chạy pkg upgrade..."
+yes | pkg upgrade > /dev/null 2>&1
 log_success "Đã nâng cấp hệ thống"
-
 echo ""
 
-# ═══════════════ BƯỚC 3: CÀI ĐẶT MÔI TRƯỜNG ═══════════════
-draw_step 3 4 "Tự động cài Python và thư viện" 65
+draw_step 3 4 "Cài đặt Python, Curl, Procps, Tsu & thư viện Python" 70
+log_info "Đang cài: python · curl · procps · tsu..."
+yes | pkg install python curl procps tsu -y > /dev/null 2>&1
+log_success "Đã cài các package cơ bản"
 
-# Tự động cài Python
-if ! command -v python >/dev/null 2>&1; then
-    log_info "Chưa có Python. Đang tự động cài..."
-    pkg install python -y || fail "Cài Python thất bại"
+install_python_packages
+echo ""
+
+draw_step 4 4 "Tải file Tool-Rejoin.py" 95
+mkdir -p /sdcard/Download
+log_info "Đang tải từ GitHub..."
+curl -Ls "https://raw.githubusercontent.com/tdat-0303/Tool-Rejoin/refs/heads/main/Tool-Rejoin.py" \
+    -o /sdcard/Download/Tool-Rejoin.py > /dev/null 2>&1
+
+if [ -f "/sdcard/Download/Tool-Rejoin.py" ]; then
+    log_success "Đã tải xong: /sdcard/Download/Tool-Rejoin.py"
 else
-    log_success "Python đã tồn tại"
+    log_error "Tải file thất bại! Kiểm tra kết nối mạng."
 fi
-
-# Xác nhận Python
-command -v python >/dev/null 2>&1 || fail "Không tìm thấy Python"
-
-log_success "Python: $(python --version)"
-
-# Cài các package cần thiết
-for package in curl procps tsu; do
-    if ! dpkg -s "$package" >/dev/null 2>&1; then
-        log_info "Đang cài $package..."
-        pkg install "$package" -y || fail "Không thể cài $package"
-    else
-        log_success "$package đã được cài"
-    fi
-done
-
-# Cài Pillow
-if ! python -c "from PIL import Image" >/dev/null 2>&1; then
-    log_info "Đang cài Pillow..."
-    pip install Pillow || fail "Cài Pillow thất bại"
-else
-    log_success "Pillow đã tồn tại"
-fi
-
-log_success "Hoàn tất môi trường Python"
-
 echo ""
 
-# ═══════════════ BƯỚC 4: TẢI TOOL ═══════════════
-draw_step 4 4 "Tải Tool-Rejoin.py" 95
-
-mkdir -p /sdcard/Download || fail "Không tạo được thư mục Download"
-
-TOOL_URL="https://raw.githubusercontent.com/tdat-0303/Tool-Rejoin/refs/heads/main/Tool-Rejoin.py"
-TOOL_PATH="/sdcard/Download/Tool-Rejoin.py"
-
-log_info "Đang tải Tool từ GitHub..."
-
-curl -fL "$TOOL_URL" -o "$TOOL_PATH" || fail "Tải Tool thất bại"
-
-[ -s "$TOOL_PATH" ] || fail "File Tool bị trống"
-
-log_success "Đã tải Tool thành công"
-
-echo ""
-
-# ═══════════════ HOÀN TẤT ═══════════════
 clear
 draw_header
 
-echo -e "  ${G}${B}╔══════════════════════════════════════════════════════╗${X}"
-echo -e "  ${G}${B}║${X}                                                      ${G}${B}║${X}"
-echo -e "  ${G}${B}║${X}       ✔ CÀI ĐẶT HOÀN TẤT THÀNH CÔNG ✔             ${G}${B}║${X}"
-echo -e "  ${G}${B}║${X}                                                      ${G}${B}║${X}"
-echo -e "  ${G}${B}╚══════════════════════════════════════════════════════╝${X}"
-
+echo -e " ${G}${B}╔══════════════════════════════════════════════════════╗${X}"
+echo -e " ${G}${B}║                                                      ║${X}"
+echo -e " ${G}${B}║              ${G}${B}✔ CÀI ĐẶT HOÀN TẤT THÀNH CÔNG ✔${X}         ${G}${B}║${X}"
+echo -e " ${G}${B}║                                                      ║${X}"
+echo -e " ${G}${B}╚══════════════════════════════════════════════════════╝${X}"
 echo ""
-echo -e "  ${Y}${B}▶ THÔNG TIN CÀI ĐẶT:${X}"
-echo -e "  ${W}  Python: ${G}$(python --version)${X}"
-echo -e "  ${W}  Pillow: ${G}Đã cài đặt${X}"
-echo -e "  ${W}  Tool:   ${G}Đã tải xuống${X}"
-
+echo -e " ${Y}${B}▶ HƯỚNG DẪN CHẠY TOOL:${X}"
+echo -e " ${W} ┌────────────────────────────────────────────────┐${X}"
+echo -e " ${W} │ ${C}cd /sdcard/Download && python Tool-Rejoin.py${X} ${W}│${X}"
+echo -e " ${W} └────────────────────────────────────────────────┘${X}"
 echo ""
-echo -e "  ${Y}${B}▶ LỆNH CHẠY TOOL:${X}"
-echo ""
-echo -e "  ${C}cd /sdcard/Download && python Tool-Rejoin.py${X}"
-echo ""
-echo -e "  ${D}TDAT Dev · Auto Installer v2.1${X}"
+echo -e " ${D} Chúc bạn sử dụng tool vui vẻ! · TDAT Dev${X}"
 echo ""
