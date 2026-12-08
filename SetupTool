@@ -96,9 +96,9 @@ run_task "Đang cài: python · curl · procps · tsu..." "Đã cài các packag
 sleep 1
 
 begin_step 4 "Cài đặt thư viện Python"
-run_task "Đang nâng cấp pip..." "Đã nâng cấp pip" "pip install --upgrade pip"
+run_task "Đang nâng cấp pip..." "Đã nâng cấp pip" "yes | pip install --upgrade pip"
 for pkg in "${PY_PKGS[@]}"; do
-    run_task "Đang cài thư viện $pkg..." "Đã cài thư viện $pkg" "pip install $pkg"
+    run_task "Đang cài thư viện $pkg..." "Đã cài thư viện $pkg" "yes | pip install $pkg"
 done
 sleep 1
 
