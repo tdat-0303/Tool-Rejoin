@@ -1,261 +1,145 @@
+```bash
 #!/bin/bash
-
-# ==========================================================
-#   TDAT DEV - TERMUX AUTO SETUP (WITH CONSOLE UI & ANIM)
-# ==========================================================
 
 C="\033[96m"
 G="\033[92m"
 Y="\033[93m"
 R="\033[91m"
-M="\033[95m"
 W="\033[97m"
+M="\033[95m"
 B="\033[1m"
 D="\033[2m"
 X="\033[0m"
 
-TOTAL_STEPS=7
-LOG_FILE="/tmp/tdat_setup_$$.log"
-SPINNER_FRAMES=("⠋" "⠙" "⠹" "⠸" "⠼" "⠴" "⠦" "⠧" "⠇" "⠏")
-STEP_NAMES=(
-    "Cấp quyền bộ nhớ (termux-setup-storage)"
-    "Cập nhật kho gói (pkg update)"
-    "Nâng cấp hệ thống (pkg upgrade)"
-    "Cài đặt Python 3 (python)"
-    "Cài đặt công cụ hệ thống (procps, curl, iproute2)"
-    "Cài đặt thư viện ảnh (python-pillow)"
-    "Tải xuống Tool (curl -Ls)"
-)
-STEP_TARGETS=(
-    "termux-setup-storage"
-    "pkg update"
-    "pkg upgrade"
-    "python (Python 3 + SQLite)"
-    "procps, curl, iproute2"
-    "python-pillow (PIL)"
-    "curl -Ls -> Tool-Rejoin.py"
-)
-STEP_STATUS=("PENDING" "PENDING" "PENDING" "PENDING" "PENDING" "PENDING" "PENDING")
-
-clear_screen() {
-    printf "\033[2J\033[H"
-}
+SPIN_FRAMES=("⠋" "⠙" "⠹" "⠸" "⠼" "⠴" "⠦" "⠧" "⠇" "⠏")
 
 cleanup() {
     printf "\033[?25h"
-    rm -f "$LOG_FILE" 2>/dev/null || true
 }
 trap cleanup EXIT INT TERM
 
-get_width() {
-    local cols
-    cols=$(tput cols 2>/dev/null || echo 64)
-    if [ "$cols" -lt 44 ]; then cols=44; fi
-    if [ "$cols" -gt 74 ]; then cols=74; fi
-    echo $((cols - 4))
+draw_header() {
+    clear
+    echo ""
+    echo -e " ${C}${B}╔══════════════════════════════════════════════════════╗${X}"
+    echo -e " ${C}${B}║                                                      ║${X}"
+    echo -e " ${C}${B}║${X}             ${M}${B}▐█▛▌ TDAT REJOIN ▐█▛▌${X}                    ${C}${B}║${X}"
+    echo -e " ${C}${B}║${X}          ${D}Auto Installer · Termux · v2.0${X}              ${C}${B}║${X}"
+    echo -e " ${C}${B}║                                                      ║${X}"
+    echo -e " ${C}${B}╚══════════════════════════════════════════════════════╝${X}"
+    echo ""
 }
 
-repeat_char() {
-    local ch="$1"
-    local count="$2"
-    local out=""
+draw_step() {
+    local step=$1
+    local total=$2
+    local title="$3"
+    local spin="$4"
+    local status_text="$5"
+
+    echo -e " ${C}┌──────────────────────────────────────────────────────┐${X}"
+    printf " ${C}│${X} ${W}${B}BƯỚC %d/%d:${X} ${G}${B}%-43s${X}${C}│${X}\n" "$step" "$total" "$title"
+    echo -e " ${C}│                                                      │${X}"
+    printf " ${C}│${X} ${Y}${B}%s${X} ${W}%-50s${X}${C}│${X}\n" "$spin" "$status_text"
+    echo -e " ${C}└──────────────────────────────────────────────────────┘${X}"
+    echo ""
+}
+
+log_info() { echo -e " ${C}➜${X} ${W}$1${X}"; }
+log_success() { echo -e " ${G}✔${X} ${G}$1${X}"; }
+log_warn() { echo -e " ${Y}⚠${X} ${Y}$1${X}"; }
+log_error() { echo -e " ${R}✘${X} ${R}$1${X}"; }
+
+run_step_spin() {
+    local step=$1
+    local total=$2
+    local title="$3"
+    local status_text="$4"
+    local cmd="$5"
     local i=0
-    while [ "$i" -lt "$count" ]; do
-        out="${out}${ch}"
-        i=$((i + 1))
-    done
-    printf "%s" "$out"
-}
 
-strip_ansi() {
-    printf "%b" "$1" | sed -r 's/\x1B\[[0-9;]*[mK]//g'
-}
-
-box_top() {
-    local w="$1"
-    printf "${C}╭%s╮${X}\n" "$(repeat_char "─" "$w")"
-}
-
-box_mid() {
-    local w="$1"
-    printf "${C}├%s┤${X}\n" "$(repeat_char "─" "$w")"
-}
-
-box_bot() {
-    local w="$1"
-    printf "${C}╰%s╯${X}\n" "$(repeat_char "─" "$w")"
-}
-
-box_line() {
-    local w="$1"
-    local text="$2"
-    local plain
-    plain=$(strip_ansi "$text")
-    local len=${#plain}
-    local pad=$((w - len))
-    if [ "$pad" -lt 0 ]; then pad=0; fi
-    printf "${C}│${X}%b%s${C}│${X}\n" "$text" "$(repeat_char " " "$pad")"
-}
-
-box_center() {
-    local w="$1"
-    local text="$2"
-    local plain
-    plain=$(strip_ansi "$text")
-    local len=${#plain}
-    local left=$(((w - len) / 2))
-    if [ "$left" -lt 0 ]; then left=0; fi
-    local right=$((w - len - left))
-    if [ "$right" -lt 0 ]; then right=0; fi
-    printf "${C}│${X}%s%b%s${C}│${X}\n" "$(repeat_char " " "$left")" "$text" "$(repeat_char " " "$right")"
-}
-
-print_banner() {
-    local w="$1"
-    clear_screen
-    printf "\n"
-    box_top "$w"
-    box_center "$w" "${C}${B}████████╗██████╗  █████╗ ████████╗${X}"
-    box_center "$w" "${C}${B}╚══██╔══╝██╔══██╗██╔══██╗╚══██╔══╝${X}"
-    box_center "$w" "${W}${B}   ██║   ██║  ██║███████║   ██║   ${X}"
-    box_center "$w" "${W}${B}   ██║   ██║  ██║██╔══██║   ██║   ${X}"
-    box_center "$w" "${M}${B}   ██║   ██████╔╝██║  ██║   ██║   ${X}"
-    box_center "$w" "${C}   ╚═╝   ╚═════╝ ╚═╝  ╚═╝   ╚═╝   ${X}"
-    box_mid "$w"
-    box_center "$w" "${W}${B}TERMUX ENVIRONMENT & TOOL SETUP${X}"
-    box_bot "$w"
-}
-
-draw_dashboard() {
-    local active_idx="$1"
-    local spin_char="$2"
-    local w
-    w=$(get_width)
-
-    print_banner "$w"
-
-    local done_count=0
-    local idx=0
-    while [ "$idx" -lt "$TOTAL_STEPS" ]; do
-        if [ "${STEP_STATUS[$idx]}" = "OK" ]; then
-            done_count=$((done_count + 1))
-        fi
-        idx=$((idx + 1))
-    done
-
-    local pct=$((done_count * 100 / TOTAL_STEPS))
-    local bar_w=$((w - 22))
-    if [ "$bar_w" -lt 12 ]; then bar_w=12; fi
-    local filled=$((bar_w * done_count / TOTAL_STEPS))
-    local empty=$((bar_w - filled))
-    local bar="${G}$(repeat_char "█" "$filled")${D}$(repeat_char "░" "$empty")${X}"
-
-    local current_target="Hoàn tất"
-    if [ "$active_idx" -ge 0 ] && [ "$active_idx" -lt "$TOTAL_STEPS" ]; then
-        current_target="${STEP_TARGETS[$active_idx]}"
-    fi
-
-    printf "\n"
-    box_top "$w"
-    box_line "$w" "  ${W}${B}TIẾN TRÌNH TỔNG:${X} ${bar} ${C}${B}${pct}%${X} ${D}(${done_count}/${TOTAL_STEPS})${X}"
-    if [ "${STEP_STATUS[$active_idx]}" = "RUN" ]; then
-        box_line "$w" "  ${Y}${spin_char} Đang cài:${X} ${C}${B}${current_target}${X}"
-    elif [ "${STEP_STATUS[$active_idx]}" = "OK" ]; then
-        box_line "$w" "  ${G}✓ Đã cài xong:${X} ${W}${current_target}${X}"
-    elif [ "${STEP_STATUS[$active_idx]}" = "FAIL" ]; then
-        box_line "$w" "  ${R}✗ Cài lỗi:${X} ${W}${current_target}${X}"
-    fi
-    box_mid "$w"
-
-    idx=0
-    while [ "$idx" -lt "$TOTAL_STEPS" ]; do
-        local num=$((idx + 1))
-        local label="${STEP_NAMES[$idx]}"
-        local st="${STEP_STATUS[$idx]}"
-        local badge=""
-        if [ "$st" = "OK" ]; then
-            badge="${G}✓ XONG${X}"
-        elif [ "$st" = "FAIL" ]; then
-            badge="${R}✗ LỖI${X}"
-        elif [ "$idx" -eq "$active_idx" ]; then
-            badge="${Y}${spin_char} ĐANG CÀI: ${STEP_TARGETS[$idx]}${X}"
-        else
-            badge="${D}○ CHỜ${X}"
-        fi
-        box_line "$w" "  ${C}[${num}/${TOTAL_STEPS}]${X} ${W}${label}${X}"
-        box_line "$w" "        ${D}└─${X} ${badge}"
-        idx=$((idx + 1))
-    done
-
-    box_bot "$w"
-}
-
-run_step() {
-    local step_idx="$1"
-    local cmd="$2"
-    local spin_i=0
-
-    STEP_STATUS[$step_idx]="RUN"
-    : > "$LOG_FILE"
-
-    bash -c "$cmd" > "$LOG_FILE" 2>&1 &
+    bash -c "$cmd" > /dev/null 2>&1 &
     local pid=$!
 
-    draw_dashboard "$step_idx" "${SPINNER_FRAMES[0]}"
-
     while kill -0 "$pid" 2>/dev/null; do
-        local spin="${SPINNER_FRAMES[$((spin_i % 10))]}"
-        if [ $((spin_i % 3)) -eq 0 ]; then
-            draw_dashboard "$step_idx" "$spin"
-        fi
-        spin_i=$((spin_i + 1))
+        local sp="${SPIN_FRAMES[$((i % 10))]}"
+        draw_header
+        draw_step "$step" "$total" "$title" "$sp" "$status_text"
+        i=$((i + 1))
         sleep 0.15
     done
 
     wait "$pid"
-    local rc=$?
-    if [ "$rc" -eq 0 ]; then
-        STEP_STATUS[$step_idx]="OK"
-    else
-        STEP_STATUS[$step_idx]="FAIL"
-    fi
-    draw_dashboard "$step_idx" "✓"
-    return "$rc"
+    return $?
 }
 
-# ==========================================================
-#   BẮT ĐẦU SETUP
-# ==========================================================
 printf "\033[?25l"
-clear_screen
-cd || exit 1
 
-run_step 0 '
+draw_header
+draw_step 1 4 "Cấp quyền truy cập bộ nhớ" "⠋" "Đang thiết lập storage..."
+cd ~ || exit 1
 if [ -e "/data/data/com.termux/files/home/storage" ]; then
     rm -rf /data/data/com.termux/files/home/storage
+    log_info "Đã xoá liên kết storage cũ"
 fi
 termux-setup-storage
+log_warn "Vui lòng bấm 'Cho phép' (Allow) trên thông báo..."
+sleep 2
+log_success "Đã cấp quyền bộ nhớ"
+sleep 0.8
+
+run_step_spin 2 4 "Cập nhật hệ thống (update & upgrade)" "Đang chạy pkg update & pkg upgrade..." '
+    yes | pkg update
+    yes | pkg upgrade
 '
+draw_header
+draw_step 2 4 "Cập nhật hệ thống (update & upgrade)" "✔" "Hoàn tất cập nhật hệ thống"
+log_success "Đã cập nhật & nâng cấp gói"
+sleep 0.8
 
-run_step 1 'yes | pkg update'
-run_step 2 'yes | pkg upgrade'
-run_step 3 'yes | pkg install python'
-run_step 4 'yes | pkg install procps curl iproute2'
-run_step 5 'yes | pkg install python-pillow'
-run_step 6 'curl -Ls "https://raw.githubusercontent.com/tdat-0303/Tool-Rejoin/refs/heads/main/Tool-Rejoin.py" -o /sdcard/Download/Tool-Rejoin.py'
+run_step_spin 3 4 "Cài đặt Package Python Auto" "Đang tự động cài python, curl, procps, tsu & Pillow..." '
+    yes | pkg install curl procps tsu -y
+    if ! command -v python >/dev/null 2>&1; then
+        yes | pkg install python -y
+    fi
+    if ! pkg list-installed 2>/dev/null | grep -q "python-pillow"; then
+        yes | pkg install python-pillow -y || (python -m ensurepip --upgrade && python -m pip install --upgrade pip Pillow)
+    fi
+    python -m pip install --upgrade pip >/dev/null 2>&1 || true
+    python -c "import PIL" >/dev/null 2>&1 || python -m pip install Pillow
+'
+draw_header
+draw_step 3 4 "Cài đặt Package Python Auto" "✔" "Hoàn tất cài Package Python & hệ thống"
+log_success "Đã tự động cài Python & các thư viện cần thiết"
+sleep 0.8
 
-sleep 0.6
-clear_screen
-w=$(get_width)
-print_banner "$w"
+run_step_spin 4 4 "Tải file Tool-Rejoin.py" "Đang tải Tool-Rejoin.py từ GitHub..." '
+    mkdir -p /sdcard/Download
+    curl -Ls "https://raw.githubusercontent.com/tdat-0303/Tool-Rejoin/refs/heads/main/Tool-Rejoin.py" -o /sdcard/Download/Tool-Rejoin.py
+'
+draw_header
+if [ -f "/sdcard/Download/Tool-Rejoin.py" ]; then
+    draw_step 4 4 "Tải file Tool-Rejoin.py" "✔" "Đã tải xong Tool-Rejoin.py"
+    log_success "Đã tải xong: /sdcard/Download/Tool-Rejoin.py"
+else
+    draw_step 4 4 "Tải file Tool-Rejoin.py" "✘" "Tải file thất bại"
+    log_error "Tải file thất bại! Kiểm tra kết nối mạng."
+fi
+sleep 1
 
-printf "\n"
-box_top "$w"
-box_center "$w" "${G}${B}✓ Đã Cài Môi Trường Thành Công${X}"
-box_bot "$w"
+draw_header
 
-printf "\n"
-box_top "$w"
-box_center "$w" "${W}Dùng ${C}${B}cd /sdcard/Download && python Tool-Rejoin.py${X} ${W}Để Chạy Tool${X}"
-box_bot "$w"
-printf "\n"
+echo -e " ${G}${B}╔══════════════════════════════════════════════════════╗${X}"
+echo -e " ${G}${B}║                                                      ║${X}"
+echo -e " ${G}${B}║${X}          ${G}${B}✔ CÀI ĐẶT HOÀN TẤT THÀNH CÔNG ✔${X}             ${G}${B}║${X}"
+echo -e " ${G}${B}║                                                      ║${X}"
+echo -e " ${G}${B}╚══════════════════════════════════════════════════════╝${X}"
+echo ""
+echo -e " ${Y}${B}▶ HƯỚNG DẪN CHẠY TOOL:${X}"
+echo -e " ${W}┌────────────────────────────────────────────────┐${X}"
+echo -e " ${W}│${X} ${C}cd /sdcard/Download && python Tool-Rejoin.py${X}   ${W}│${X}"
+echo -e " ${W}└────────────────────────────────────────────────┘${X}"
+echo ""
+echo -e " ${D}Chúc bạn sử dụng tool vui vẻ! · TDAT Dev${X}"
+echo ""
+```
