@@ -1,30 +1,24 @@
-```bash
 #!/bin/bash
 
-C="\033[96m"
-G="\033[92m"
-Y="\033[93m"
-R="\033[91m"
-W="\033[97m"
-M="\033[95m"
-B="\033[1m"
-D="\033[2m"
-X="\033[0m"
+# ═══════════════ MÀU SẮC ═══════════════
+C="\033[96m" # Cyan
+G="\033[92m" # Green
+Y="\033[93m" # Yellow
+R="\033[91m" # Red
+W="\033[97m" # White
+M="\033[95m" # Magenta
+B="\033[1m"  # Bold
+D="\033[2m"  # Dim
+X="\033[0m"  # Reset
 
-SPIN_FRAMES=("⠋" "⠙" "⠹" "⠸" "⠼" "⠴" "⠦" "⠧" "⠇" "⠏")
-
-cleanup() {
-    printf "\033[?25h"
-}
-trap cleanup EXIT INT TERM
-
+# ═══════════════ HÀM VẼ GIAO DIỆN ═══════════════
 draw_header() {
     clear
     echo ""
     echo -e " ${C}${B}╔══════════════════════════════════════════════════════╗${X}"
     echo -e " ${C}${B}║                                                      ║${X}"
-    echo -e " ${C}${B}║${X}             ${M}${B}▐█▛▌ TDAT REJOIN ▐█▛▌${X}                    ${C}${B}║${X}"
-    echo -e " ${C}${B}║${X}          ${D}Auto Installer · Termux · v2.0${X}              ${C}${B}║${X}"
+    echo -e " ${C}${B}║              ${M}${B}▐█▛▌ TDAT REJOIN ▐█▛▌${C}${B}                  ║${X}"
+    echo -e " ${C}${B}║           ${D}Auto Installer · Termux · v2.0${C}${B}             ║${X}"
     echo -e " ${C}${B}║                                                      ║${X}"
     echo -e " ${C}${B}╚══════════════════════════════════════════════════════╝${X}"
     echo ""
@@ -34,112 +28,120 @@ draw_step() {
     local step=$1
     local total=$2
     local title="$3"
-    local spin="$4"
-    local status_text="$5"
 
+    draw_header
     echo -e " ${C}┌──────────────────────────────────────────────────────┐${X}"
-    printf " ${C}│${X} ${W}${B}BƯỚC %d/%d:${X} ${G}${B}%-43s${X}${C}│${X}\n" "$step" "$total" "$title"
-    echo -e " ${C}│                                                      │${X}"
-    printf " ${C}│${X} ${Y}${B}%s${X} ${W}%-50s${X}${C}│${X}\n" "$spin" "$status_text"
+    printf " ${C}│${X} ${W}${B}BƯỚC %d/%d:${X} ${G}${B}%-43s${C}│${X}\n" "$step" "$total" "$title"
     echo -e " ${C}└──────────────────────────────────────────────────────┘${X}"
     echo ""
 }
 
-log_info() { echo -e " ${C}➜${X} ${W}$1${X}"; }
-log_success() { echo -e " ${G}✔${X} ${G}$1${X}"; }
-log_warn() { echo -e " ${Y}⚠${X} ${Y}$1${X}"; }
-log_error() { echo -e " ${R}✘${X} ${R}$1${X}"; }
+log_info()    { echo -e "  ${C}➜${X} ${W}$1${X}"; }
+log_success() { echo -e "  ${G}✔${X} ${G}$1${X}"; }
+log_warn()    { echo -e "  ${Y}⚠${X} ${Y}$1${X}"; }
+log_error()   { echo -e "  ${R}✘${X} ${R}$1${X}"; }
 
-run_step_spin() {
-    local step=$1
-    local total=$2
-    local title="$3"
-    local status_text="$4"
-    local cmd="$5"
+run_spin() {
+    local msg="$1"
+    shift
+    local frames=('⠋' '⠙' '⠹' '⠸' '⠼' '⠴' '⠦' '⠧' '⠇' '⠏')
     local i=0
 
-    bash -c "$cmd" > /dev/null 2>&1 &
+    "$@" > /dev/null 2>&1 &
     local pid=$!
 
+    tput civis 2>/dev/null || true
     while kill -0 "$pid" 2>/dev/null; do
-        local sp="${SPIN_FRAMES[$((i % 10))]}"
-        draw_header
-        draw_step "$step" "$total" "$title" "$sp" "$status_text"
-        i=$((i + 1))
-        sleep 0.15
+        printf "\r  ${C}%s${X} ${W}%s${X}" "${frames[$i]}" "$msg"
+        i=$(( (i + 1) % ${#frames[@]} ))
+        sleep 0.08
     done
-
     wait "$pid"
-    return $?
+    local rc=$?
+    tput cnorm 2>/dev/null || true
+
+    printf "\r\033[K"
+    if [ $rc -eq 0 ]; then
+        log_success "$msg"
+    else
+        log_error "$msg"
+    fi
+    return $rc
 }
 
-printf "\033[?25l"
+install_python_packages() {
+    python -m ensurepip --upgrade > /dev/null 2>&1 || true
+    pip install --upgrade pip > /dev/null 2>&1 || true
+    if ! python -c "import PIL" > /dev/null 2>&1; then
+        pip install Pillow > /dev/null 2>&1 || yes | pkg install python-pillow -y > /dev/null 2>&1
+    fi
+    python -c "import PIL" > /dev/null 2>&1
+}
 
-draw_header
-draw_step 1 4 "Cấp quyền truy cập bộ nhớ" "⠋" "Đang thiết lập storage..."
+# ═══════════════════════════════════════════════════════
+# BẮT ĐẦU
+# ═══════════════════════════════════════════════════════
+
+# ─── BƯỚC 1: CẤP QUYỀN BỘ NHỚ ───
+draw_step 1 4 "Cấp quyền truy cập bộ nhớ"
 cd ~ || exit 1
+
 if [ -e "/data/data/com.termux/files/home/storage" ]; then
-    rm -rf /data/data/com.termux/files/home/storage
-    log_info "Đã xoá liên kết storage cũ"
+    run_spin "Đang xoá liên kết storage cũ..." rm -rf /data/data/com.termux/files/home/storage
 fi
+
 termux-setup-storage
-log_warn "Vui lòng bấm 'Cho phép' (Allow) trên thông báo..."
-sleep 2
+log_warn "Vui lòng bấm 'Cho phép' (Allow) trên thông báo điện thoại..."
+run_spin "Đang chờ xác nhận quyền bộ nhớ..." sleep 3
 log_success "Đã cấp quyền bộ nhớ"
 sleep 0.8
 
-run_step_spin 2 4 "Cập nhật hệ thống (update & upgrade)" "Đang chạy pkg update & pkg upgrade..." '
-    yes | pkg update
-    yes | pkg upgrade
-'
-draw_header
-draw_step 2 4 "Cập nhật hệ thống (update & upgrade)" "✔" "Hoàn tất cập nhật hệ thống"
-log_success "Đã cập nhật & nâng cấp gói"
+# ─── BƯỚC 2: UPDATE PACKAGE ───
+draw_step 2 4 "Cập nhật hệ thống (pkg update & upgrade)"
+run_spin "Đang cập nhật danh sách gói (pkg update)..." bash -c "yes | pkg update"
+run_spin "Đang nâng cấp hệ thống (pkg upgrade)..." bash -c "yes | pkg upgrade"
 sleep 0.8
 
-run_step_spin 3 4 "Cài đặt Package Python Auto" "Đang tự động cài python, curl, procps, tsu & Pillow..." '
-    yes | pkg install curl procps tsu -y
-    if ! command -v python >/dev/null 2>&1; then
-        yes | pkg install python -y
-    fi
-    if ! pkg list-installed 2>/dev/null | grep -q "python-pillow"; then
-        yes | pkg install python-pillow -y || (python -m ensurepip --upgrade && python -m pip install --upgrade pip Pillow)
-    fi
-    python -m pip install --upgrade pip >/dev/null 2>&1 || true
-    python -c "import PIL" >/dev/null 2>&1 || python -m pip install Pillow
-'
-draw_header
-draw_step 3 4 "Cài đặt Package Python Auto" "✔" "Hoàn tất cài Package Python & hệ thống"
-log_success "Đã tự động cài Python & các thư viện cần thiết"
+# ─── BƯỚC 3: CÀI ĐẶT PACKAGE & PYTHON AUTO ───
+draw_step 3 4 "Cài đặt hệ thống & Python Packages Auto"
+run_spin "Đang cài đặt curl, procps, tsu..." bash -c "yes | pkg install curl procps tsu -y"
+
+if ! command -v python > /dev/null 2>&1; then
+    run_spin "Chưa có Python → Đang tự động cài Python..." bash -c "yes | pkg install python -y"
+else
+    log_success "Đã có sẵn Python ($(python --version 2>&1))"
+fi
+
+run_spin "Đang tự động cài đặt gói Python (pip & Pillow)..." install_python_packages
 sleep 0.8
 
-run_step_spin 4 4 "Tải file Tool-Rejoin.py" "Đang tải Tool-Rejoin.py từ GitHub..." '
-    mkdir -p /sdcard/Download
-    curl -Ls "https://raw.githubusercontent.com/tdat-0303/Tool-Rejoin/refs/heads/main/Tool-Rejoin.py" -o /sdcard/Download/Tool-Rejoin.py
-'
-draw_header
-if [ -f "/sdcard/Download/Tool-Rejoin.py" ]; then
-    draw_step 4 4 "Tải file Tool-Rejoin.py" "✔" "Đã tải xong Tool-Rejoin.py"
+# ─── BƯỚC 4: TẢI FILE TOOL ───
+draw_step 4 4 "Tải file Tool-Rejoin.py"
+mkdir -p /sdcard/Download
+run_spin "Đang tải Tool-Rejoin.py từ GitHub..." \
+    curl -Ls "https://raw.githubusercontent.com/tdat-0303/Tool-Rejoin/refs/heads/main/Tool-Rejoin.py" \
+    -o /sdcard/Download/Tool-Rejoin.py
+
+if [ -s "/sdcard/Download/Tool-Rejoin.py" ]; then
     log_success "Đã tải xong: /sdcard/Download/Tool-Rejoin.py"
 else
-    draw_step 4 4 "Tải file Tool-Rejoin.py" "✘" "Tải file thất bại"
     log_error "Tải file thất bại! Kiểm tra kết nối mạng."
 fi
 sleep 1
 
+# ═══════════════ HOÀN TẤT ═══════════════
 draw_header
 
 echo -e " ${G}${B}╔══════════════════════════════════════════════════════╗${X}"
 echo -e " ${G}${B}║                                                      ║${X}"
-echo -e " ${G}${B}║${X}          ${G}${B}✔ CÀI ĐẶT HOÀN TẤT THÀNH CÔNG ✔${X}             ${G}${B}║${X}"
+echo -e " ${G}${B}║          ✔ CÀI ĐẶT HOÀN TẤT THÀNH CÔNG ✔             ║${X}"
 echo -e " ${G}${B}║                                                      ║${X}"
 echo -e " ${G}${B}╚══════════════════════════════════════════════════════╝${X}"
 echo ""
 echo -e " ${Y}${B}▶ HƯỚNG DẪN CHẠY TOOL:${X}"
-echo -e " ${W}┌────────────────────────────────────────────────┐${X}"
-echo -e " ${W}│${X} ${C}cd /sdcard/Download && python Tool-Rejoin.py${X}   ${W}│${X}"
-echo -e " ${W}└────────────────────────────────────────────────┘${X}"
+echo -e " ${W} ┌────────────────────────────────────────────────┐${X}"
+echo -e " ${W} │${X} ${C}cd /sdcard/Download && python Tool-Rejoin.py${X}     ${W}│${X}"
+echo -e " ${W} └────────────────────────────────────────────────┘${X}"
 echo ""
-echo -e " ${D}Chúc bạn sử dụng tool vui vẻ! · TDAT Dev${X}"
+echo -e " ${D} Chúc bạn sử dụng tool vui vẻ! · TDAT Dev${X}"
 echo ""
-```
