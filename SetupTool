@@ -1,38 +1,40 @@
-#!/data/data/com.termux/files/usr/bin/bash
+#!/bin/bash
 
-C='\033[96m'
-G='\033[92m'
-Y='\033[93m'
-R='\033[91m'
-W='\033[97m'
-M='\033[95m'
-B='\033[1m'
-D='\033[2m'
-X='\033[0m'
+C="\033[96m"
+G="\033[92m"
+Y="\033[93m"
+R="\033[91m"
+W="\033[97m"
+M="\033[95m"
+B="\033[1m"
+D="\033[2m"
+X="\033[0m"
+
+TOTAL=5
+PY_PKGS=(Pillow requests)
+
+trap 'tput cnorm 2>/dev/null; echo -e "${X}"' EXIT
 
 draw_header() {
     clear
     echo ""
     echo -e "  ${C}${B}╔══════════════════════════════════════════════════════╗${X}"
     echo -e "  ${C}${B}║${X}                                                      ${C}${B}║${X}"
-    echo -e "  ${C}${B}║${X}          ${M}${B}▐█▛▌  TDAT REJOIN  ▐█▛▌${X}          ${C}${B}║${X}"
-    echo -e "  ${C}${B}║${X}          ${D}Auto Installer · Termux · v2.0${X}          ${C}${B}║${X}"
+    echo -e "  ${C}${B}║${X}                ${M}${B}▐█▛▌ TDAT REJOIN ▐█▛▌${X}                 ${C}${B}║${X}"
+    echo -e "  ${C}${B}║${X}            ${D}Auto Installer · Termux · v2.0${X}            ${C}${B}║${X}"
     echo -e "  ${C}${B}║${X}                                                      ${C}${B}║${X}"
     echo -e "  ${C}${B}╚══════════════════════════════════════════════════════╝${X}"
     echo ""
 }
 
-spinner() {
-    local pid=$1
-    local msg="$2"
-    local spin='⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏'
-    local i=0
-    while kill -0 "$pid" 2>/dev/null; do
-        i=$(( (i + 1) % 10 ))
-        printf "\r  ${C}➜${X} ${W}%s ${Y}%s${X}  " "$msg" "${spin:$i:1}"
-        sleep 0.1
-    done
-    printf "\r\033[K"
+begin_step() {
+    local step=$1
+    local title="$2"
+    draw_header
+    echo -e "  ${C}┌──────────────────────────────────────────────────────┐${X}"
+    printf "  ${C}│${X} ${W}${B}BƯỚC %d/%d${X}  ${G}${B}%s${X}\n" "$step" "$TOTAL" "$title"
+    echo -e "  ${C}└──────────────────────────────────────────────────────┘${X}"
+    echo ""
 }
 
 log_info()    { echo -e "  ${C}➜${X} ${W}$1${X}"; }
@@ -40,96 +42,87 @@ log_success() { echo -e "  ${G}✔${X} ${G}$1${X}"; }
 log_warn()    { echo -e "  ${Y}⚠${X} ${Y}$1${X}"; }
 log_error()   { echo -e "  ${R}✘${X} ${R}$1${X}"; }
 
-# ─── BƯỚC 1 ───
-draw_header
-echo -e "  ${C}┌──────────────────────────────────────────────────────┐${X}"
-echo -e "  ${C}│${X}  ${W}${B}BƯỚC 1/4${X}  ${G}${B}Cấp quyền truy cập bộ nhớ${X}"
-echo -e "  ${C}└──────────────────────────────────────────────────────┘${X}"
-echo ""
+spin() {
+    local pid=$1
+    local msg="$2"
+    local frames=('⠋' '⠙' '⠹' '⠸' '⠼' '⠴' '⠦' '⠧' '⠇' '⠏')
+    local i=0
+    tput civis 2>/dev/null
+    while kill -0 "$pid" 2>/dev/null; do
+        printf "\r  ${C}%s${X} ${W}%s${X}" "${frames[i]}" "$msg"
+        i=$(( (i + 1) % ${#frames[@]} ))
+        sleep 0.1
+    done
+    wait "$pid"
+    local rc=$?
+    tput cnorm 2>/dev/null
+    printf "\r\033[K"
+    return $rc
+}
 
-cd "$HOME" || exit 1
+run_task() {
+    local msg="$1"
+    local ok="$2"
+    local cmd="$3"
+    bash -c "$cmd" > /dev/null 2>&1 &
+    spin $! "$msg"
+    if [ $? -eq 0 ]; then
+        log_success "$ok"
+    else
+        log_error "Thất bại: $msg"
+    fi
+}
 
-if [ -e "$HOME/storage" ]; then
-    rm -rf "$HOME/storage"
+cd ~ || exit 1
+
+begin_step 1 "Cấp quyền truy cập bộ nhớ"
+if [ -e "/data/data/com.termux/files/home/storage" ]; then
+    rm -rf /data/data/com.termux/files/home/storage
     log_info "Đã xoá liên kết storage cũ"
 fi
-
 termux-setup-storage
 log_warn "Vui lòng bấm 'Cho phép' (Allow) trên thông báo điện thoại..."
 sleep 3
 log_success "Đã cấp quyền bộ nhớ"
 sleep 1
 
-# ─── BƯỚC 2 ───
-draw_header
-echo -e "  ${C}┌──────────────────────────────────────────────────────┐${X}"
-echo -e "  ${C}│${X}  ${W}${B}BƯỚC 2/4${X}  ${G}${B}Cập nhật hệ thống${X}"
-echo -e "  ${C}└──────────────────────────────────────────────────────┘${X}"
-echo ""
-
-log_info "Đang chạy pkg update..."
-(yes | pkg update > /dev/null 2>&1) &
-spinner $! "Đang cập nhật danh sách gói"
-log_success "Đã cập nhật danh sách gói"
-
-log_info "Đang chạy pkg upgrade..."
-(yes | pkg upgrade > /dev/null 2>&1) &
-spinner $! "Đang nâng cấp hệ thống"
-log_success "Đã nâng cấp hệ thống"
+begin_step 2 "Cập nhật hệ thống (pkg update & upgrade)"
+run_task "Đang chạy pkg update..." "Đã cập nhật danh sách gói" "yes | pkg update"
+run_task "Đang chạy pkg upgrade..." "Đã nâng cấp hệ thống" "yes | pkg upgrade"
 sleep 1
 
-# ─── BƯỚC 3 ───
-draw_header
-echo -e "  ${C}┌──────────────────────────────────────────────────────┐${X}"
-echo -e "  ${C}│${X}  ${W}${B}BƯỚC 3/4${X}  ${G}${B}Cài đặt Python & các package${X}"
-echo -e "  ${C}└──────────────────────────────────────────────────────┘${X}"
-echo ""
-
-log_info "Đang cài: python · curl · procps · tsu..."
-(yes | pkg install python curl procps tsu -y > /dev/null 2>&1) &
-spinner $! "Đang cài các package cơ bản"
-log_success "Đã cài các package cơ bản"
-
-log_info "Đang cài thư viện Pillow..."
-(pip install --upgrade pip > /dev/null 2>&1 && pip install Pillow > /dev/null 2>&1) &
-spinner $! "Đang cài Pillow"
-log_success "Đã cài thư viện Pillow"
+begin_step 3 "Cài đặt Python, Curl, Procps & Tsu"
+run_task "Đang cài: python · curl · procps · tsu..." "Đã cài các package cơ bản" "yes | pkg install python curl procps tsu -y"
 sleep 1
 
-# ─── BƯỚC 4 ───
-draw_header
-echo -e "  ${C}┌──────────────────────────────────────────────────────┐${X}"
-echo -e "  ${C}│${X}  ${W}${B}BƯỚC 4/4${X}  ${G}${B}Tải file Tool-Rejoin.py${X}"
-echo -e "  ${C}└──────────────────────────────────────────────────────┘${X}"
-echo ""
+begin_step 4 "Cài đặt thư viện Python"
+run_task "Đang nâng cấp pip..." "Đã nâng cấp pip" "pip install --upgrade pip"
+for pkg in "${PY_PKGS[@]}"; do
+    run_task "Đang cài thư viện $pkg..." "Đã cài thư viện $pkg" "pip install $pkg"
+done
+sleep 1
 
+begin_step 5 "Tải file Tool-Rejoin.py"
 mkdir -p /sdcard/Download
-log_info "Đang tải từ GitHub..."
-(curl -Ls "https://raw.githubusercontent.com/tdat-0303/Tool-Rejoin/refs/heads/main/Tool-Rejoin.py" \
-    -o /sdcard/Download/Tool-Rejoin.py > /dev/null 2>&1) &
-spinner $! "Đang tải Tool-Rejoin.py"
-
-if [ -f "/sdcard/Download/Tool-Rejoin.py" ]; then
-    log_success "Đã tải xong: /sdcard/Download/Tool-Rejoin.py"
+run_task "Đang tải từ GitHub..." "Đã tải file về máy" "curl -Ls 'https://raw.githubusercontent.com/tdat-0303/Tool-Rejoin/refs/heads/main/Tool-Rejoin.py' -o /sdcard/Download/Tool-Rejoin.py"
+if [ -s "/sdcard/Download/Tool-Rejoin.py" ]; then
+    log_success "Đã lưu: /sdcard/Download/Tool-Rejoin.py"
 else
     log_error "Tải file thất bại! Kiểm tra kết nối mạng."
 fi
-sleep 1
+sleep 2
 
-# ─── HOÀN TẤT ───
-clear
 draw_header
-
 echo -e "  ${G}${B}╔══════════════════════════════════════════════════════╗${X}"
 echo -e "  ${G}${B}║${X}                                                      ${G}${B}║${X}"
-echo -e "  ${G}${B}║${X}     ${G}${B}✔  CÀI ĐẶT HOÀN TẤT THÀNH CÔNG  ✔${X}     ${G}${B}║${X}"
+echo -e "  ${G}${B}║${X}           ${G}${B}✔ CÀI ĐẶT HOÀN TẤT THÀNH CÔNG ✔${X}            ${G}${B}║${X}"
 echo -e "  ${G}${B}║${X}                                                      ${G}${B}║${X}"
 echo -e "  ${G}${B}╚══════════════════════════════════════════════════════╝${X}"
 echo ""
 echo -e "  ${Y}${B}▶ HƯỚNG DẪN CHẠY TOOL:${X}"
-echo -e "  ${W}  ┌────────────────────────────────────────────────┐${X}"
-echo -e "  ${W}  │${X}  ${C}cd /sdcard/Download && python Tool-Rejoin.py${X}  ${W}│${X}"
-echo -e "  ${W}  └────────────────────────────────────────────────┘${X}"
+echo -e "  ${W}┌────────────────────────────────────────────────┐${X}"
+echo -e "  ${W}│${X}  ${C}cd /sdcard/Download && python Tool-Rejoin.py${X}  ${W}│${X}"
+echo -e "  ${W}└────────────────────────────────────────────────┘${X}"
 echo ""
-echo -e "  ${D}  Chúc bạn sử dụng tool vui vẻ! · TDAT Dev${X}"
+echo -e "  ${D}Chúc bạn sử dụng tool vui vẻ! · TDAT Dev${X}"
 echo ""
