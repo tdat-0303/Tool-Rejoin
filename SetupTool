@@ -13,12 +13,12 @@ X="\033[0m"
 draw_header() {
     clear
     echo ""
-    echo -e "  \( {C} \){B}╔══════════════════════════════════════════════════════╗${X}"
-    echo -e "  \( {C} \){B}║${X}                                                      \( {C} \){B}║${X}"
-    echo -e "  \( {C} \){B}║${X}          \( {M} \){B}▐█▛▌  TDAT REJOIN  ▐█▛▌${X}          \( {C} \){B}║${X}"
-    echo -e "  \( {C} \){B}║${X}          \( {D}Auto Installer · Termux · v2.0 \){X}          \( {C} \){B}║${X}"
-    echo -e "  \( {C} \){B}║${X}                                                      \( {C} \){B}║${X}"
-    echo -e "  \( {C} \){B}╚══════════════════════════════════════════════════════╝${X}"
+    echo -e "  ${C}${B}╔══════════════════════════════════════════════════════╗${X}"
+    echo -e "  ${C}${B}║${X}                                                      ${C}${B}║${X}"
+    echo -e "  ${C}${B}║${X}          ${M}${B}▐█▛▌  TDAT REJOIN  ▐█▛▌${X}          ${C}${B}║${X}"
+    echo -e "  ${C}${B}║${X}          ${D}Auto Installer · Termux · v2.0${X}          ${C}${B}║${X}"
+    echo -e "  ${C}${B}║${X}                                                      ${C}${B}║${X}"
+    echo -e "  ${C}${B}╚══════════════════════════════════════════════════════╝${X}"
     echo ""
 }
 
@@ -29,26 +29,25 @@ spinner() {
     local i=0
     while kill -0 $pid 2>/dev/null; do
         i=$(( (i+1) % 10 ))
-        printf "\r  \( {C}➜ \){X} ${W}%s \( {Y}%s \){X}" "\( msg" " \){spin:$i:1}"
+        printf "\r  ${C}➜${X} ${W}%s ${Y}%s${X}" "$msg" "${spin:$i:1}"
         sleep 0.1
     done
     printf "\r\033[K"
 }
 
-log_info()    { echo -e "  \( {C}➜ \){X} ${W}$1${X}"; }
-log_success() { echo -e "  \( {G}✔ \){X} ${G}$1${X}"; }
-log_warn()    { echo -e "  \( {Y}⚠ \){X} ${Y}$1${X}"; }
-log_error()   { echo -e "  \( {R}✘ \){X} ${R}$1${X}"; }
+log_info()    { echo -e "  ${C}➜${X} ${W}$1${X}"; }
+log_success() { echo -e "  ${G}✔${X} ${G}$1${X}"; }
+log_warn()    { echo -e "  ${Y}⚠${X} ${Y}$1${X}"; }
+log_error()   { echo -e "  ${R}✘${X} ${R}$1${X}"; }
 
 draw_header
 
-draw_header
-echo -e "  \( {C}┌──────────────────────────────────────────────────────┐ \){X}"
-echo -e "  \( {C}│ \){X}  \( {W} \){B}BƯỚC 1/4${X}  \( {G} \){B}Cấp quyền truy cập bộ nhớ${X}"
-echo -e "  \( {C}└──────────────────────────────────────────────────────┘ \){X}"
+echo -e "  ${C}┌──────────────────────────────────────────────────────┐${X}"
+echo -e "  ${C}│${X}  ${W}${B}BƯỚC 1/4${X}  ${G}${B}Cấp quyền truy cập bộ nhớ${X}"
+echo -e "  ${C}└──────────────────────────────────────────────────────┘${X}"
 echo ""
 
-cd \~ || exit 1
+cd ~ || exit 1
 
 if [ -e "/data/data/com.termux/files/home/storage" ]; then
     rm -rf /data/data/com.termux/files/home/storage
@@ -62,9 +61,9 @@ log_success "Đã cấp quyền bộ nhớ"
 sleep 1
 
 draw_header
-echo -e "  \( {C}┌──────────────────────────────────────────────────────┐ \){X}"
-echo -e "  \( {C}│ \){X}  \( {W} \){B}BƯỚC 2/4${X}  \( {G} \){B}Cập nhật hệ thống${X}"
-echo -e "  \( {C}└──────────────────────────────────────────────────────┘ \){X}"
+echo -e "  ${C}┌──────────────────────────────────────────────────────┐${X}"
+echo -e "  ${C}│${X}  ${W}${B}BƯỚC 2/4${X}  ${G}${B}Cập nhật hệ thống${X}"
+echo -e "  ${C}└──────────────────────────────────────────────────────┘${X}"
 echo ""
 
 log_info "Đang chạy pkg update..."
@@ -79,9 +78,9 @@ log_success "Đã nâng cấp hệ thống"
 sleep 1
 
 draw_header
-echo -e "  \( {C}┌──────────────────────────────────────────────────────┐ \){X}"
-echo -e "  \( {C}│ \){X}  \( {W} \){B}BƯỚC 3/4${X}  \( {G} \){B}Cài đặt Python & các package${X}"
-echo -e "  \( {C}└──────────────────────────────────────────────────────┘ \){X}"
+echo -e "  ${C}┌──────────────────────────────────────────────────────┐${X}"
+echo -e "  ${C}│${X}  ${W}${B}BƯỚC 3/4${X}  ${G}${B}Cài đặt Python & các package${X}"
+echo -e "  ${C}└──────────────────────────────────────────────────────┘${X}"
 echo ""
 
 log_info "Đang cài: python · curl · procps · tsu..."
@@ -96,9 +95,9 @@ log_success "Đã cài thư viện Pillow"
 sleep 1
 
 draw_header
-echo -e "  \( {C}┌──────────────────────────────────────────────────────┐ \){X}"
-echo -e "  \( {C}│ \){X}  \( {W} \){B}BƯỚC 4/4${X}  \( {G} \){B}Tải file Tool-Rejoin.py${X}"
-echo -e "  \( {C}└──────────────────────────────────────────────────────┘ \){X}"
+echo -e "  ${C}┌──────────────────────────────────────────────────────┐${X}"
+echo -e "  ${C}│${X}  ${W}${B}BƯỚC 4/4${X}  ${G}${B}Tải file Tool-Rejoin.py${X}"
+echo -e "  ${C}└──────────────────────────────────────────────────────┘${X}"
 echo ""
 
 mkdir -p /sdcard/Download
@@ -117,16 +116,16 @@ sleep 1
 clear
 draw_header
 
-echo -e "  \( {G} \){B}╔══════════════════════════════════════════════════════╗${X}"
-echo -e "  \( {G} \){B}║${X}                                                      \( {G} \){B}║${X}"
-echo -e "  \( {G} \){B}║${X}     \( {G} \){B}✔  CÀI ĐẶT HOÀN TẤT THÀNH CÔNG  ✔${X}     \( {G} \){B}║${X}"
-echo -e "  \( {G} \){B}║${X}                                                      \( {G} \){B}║${X}"
-echo -e "  \( {G} \){B}╚══════════════════════════════════════════════════════╝${X}"
+echo -e "  ${G}${B}╔══════════════════════════════════════════════════════╗${X}"
+echo -e "  ${G}${B}║${X}                                                      ${G}${B}║${X}"
+echo -e "  ${G}${B}║${X}     ${G}${B}✔  CÀI ĐẶT HOÀN TẤT THÀNH CÔNG  ✔${X}     ${G}${B}║${X}"
+echo -e "  ${G}${B}║${X}                                                      ${G}${B}║${X}"
+echo -e "  ${G}${B}╚══════════════════════════════════════════════════════╝${X}"
 echo ""
-echo -e "  \( {Y} \){B}▶ HƯỚNG DẪN CHẠY TOOL:${X}"
-echo -e "  \( {W}  ┌────────────────────────────────────────────────┐ \){X}"
-echo -e "  \( {W}  │ \){X}  \( {C}cd /sdcard/Download && python Tool-Rejoin.py \){X}  \( {W}│ \){X}"
-echo -e "  \( {W}  └────────────────────────────────────────────────┘ \){X}"
+echo -e "  ${Y}${B}▶ HƯỚNG DẪN CHẠY TOOL:${X}"
+echo -e "  ${W}  ┌────────────────────────────────────────────────┐${X}"
+echo -e "  ${W}  │${X}  ${C}cd /sdcard/Download && python Tool-Rejoin.py${X}  ${W}│${X}"
+echo -e "  ${W}  └────────────────────────────────────────────────┘${X}"
 echo ""
-echo -e "  \( {D}  Chúc bạn sử dụng tool vui vẻ! · TDAT Dev \){X}"
+echo -e "  ${D}  Chúc bạn sử dụng tool vui vẻ! · TDAT Dev${X}"
 echo ""
