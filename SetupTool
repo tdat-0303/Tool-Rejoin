@@ -10,6 +10,14 @@ B="\033[1m"
 D="\033[2m"
 X="\033[0m"
 
+TERMUX_PKGS=(
+    "python"
+    "curl"
+    "procps"
+    "tsu"
+    "python-pillow"
+)
+
 PYTHON_PKGS=(
     "Pillow"
 )
@@ -52,6 +60,28 @@ log_success() { echo -e " ${G} ✔${X} ${G}$1${X}"; }
 log_warn()    { echo -e " ${Y} ⚠${X} ${Y}$1${X}"; }
 log_error()   { echo -e " ${R} ✘${X} ${R}$1${X}"; }
 
+install_termux_packages() {
+    if [ "${#TERMUX_PKGS[@]}" -eq 0 ]; then
+        log_warn "Không có gói hệ thống nào trong danh sách."
+        return 0
+    fi
+
+    local failed=0
+    for pkg in "${TERMUX_PKGS[@]}"; do
+        log_info "Đang cài gói pkg: ${pkg}..."
+        if yes | pkg install -y "$pkg" > /dev/null 2>&1; then
+            log_success "Đã cài pkg: ${pkg}"
+        else
+            log_warn "Không cài được pkg ${pkg}, sẽ thử qua pip nếu là thư viện Python"
+            failed=$((failed + 1))
+        fi
+    done
+
+    if [ "$failed" -eq 0 ]; then
+        log_success "Đã cài toàn bộ gói hệ thống Termux"
+    fi
+}
+
 install_python_packages() {
     if [ "${#PYTHON_PKGS[@]}" -eq 0 ]; then
         log_warn "Không có gói Python nào trong danh sách cài tự động."
@@ -63,11 +93,11 @@ install_python_packages() {
 
     local failed=0
     for pkg in "${PYTHON_PKGS[@]}"; do
-        log_info "Đang cài gói Python: ${pkg}..."
+        log_info "Đang cài gói Python (pip): ${pkg}..."
         if pip install "$pkg" > /dev/null 2>&1; then
-            log_success "Đã cài: ${pkg}"
+            log_success "Đã cài pip: ${pkg}"
         else
-            log_error "Lỗi khi cài: ${pkg}"
+            log_error "Lỗi khi cài pip: ${pkg}"
             failed=$((failed + 1))
         fi
     done
@@ -105,11 +135,8 @@ yes | pkg upgrade > /dev/null 2>&1
 log_success "Đã nâng cấp hệ thống"
 echo ""
 
-draw_step 3 4 "Cài đặt Python, Curl, Procps, Tsu & thư viện Python" 70
-log_info "Đang cài: python · curl · procps · tsu..."
-yes | pkg install python curl procps tsu -y > /dev/null 2>&1
-log_success "Đã cài các package cơ bản"
-
+draw_step 3 4 "Cài đặt gói hệ thống & package Python" 70
+install_termux_packages
 install_python_packages
 echo ""
 
