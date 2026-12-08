@@ -1,102 +1,189 @@
 #!/bin/bash
 
-python3 -c '
-import base64,zlib,sys
-key=bytes([54,82,78,138,236,165,67,217,81,45,157,196,230,95,80,96])
-d=base64.b64decode("""
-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
-IvjzfjRNlKSkO79TzyZN/wZfgRat
-""")
-d=zlib.decompress(d)
-d=bytes([b^key[i%16] for i,b in enumerate(d)])
-print(d.decode(), end="")
-' | bash
+# ═══════════════ MÀU SẮC ═══════════════
+C="\033[96m"
+G="\033[92m"
+Y="\033[93m"
+R="\033[91m"
+W="\033[97m"
+M="\033[95m"
+B="\033[1m"
+D="\033[2m"
+X="\033[0m"
+
+# ═══════════════ GIAO DIỆN ═══════════════
+draw_header() {
+    clear
+    echo ""
+    echo -e "  ${C}${B}╔══════════════════════════════════════════════════════╗${X}"
+    echo -e "  ${C}${B}║${X}                                                      ${C}${B}║${X}"
+    echo -e "  ${C}${B}║${X}       ${M}${B}▐█▛▌ TDAT REJOIN ▐█▛▌${X}                       ${C}${B}║${X}"
+    echo -e "  ${C}${B}║${X}       ${D}Auto Installer · Termux · v2.1${X}              ${C}${B}║${X}"
+    echo -e "  ${C}${B}║${X}                                                      ${C}${B}║${X}"
+    echo -e "  ${C}${B}╚══════════════════════════════════════════════════════╝${X}"
+    echo ""
+}
+
+draw_step() {
+    local step=$1
+    local total=$2
+    local title="$3"
+    local pct=$4
+
+    local filled=$((pct * 40 / 100))
+    local empty=$((40 - filled))
+    local bar=""
+
+    for ((i=0; i<filled; i++)); do bar+="█"; done
+    for ((i=0; i<empty; i++)); do bar+="░"; done
+
+    echo -e "  ${C}┌──────────────────────────────────────────────────────┐${X}"
+    printf "  ${C}│${X}  ${W}${B}BƯỚC %d/%d${X}  ${G}${B}%s${X}\n" "$step" "$total" "$title"
+    echo -e "  ${C}│${X}"
+    echo -e "  ${C}│${X}  ${G}[${bar}]${X} ${Y}${B}${pct}%${X}"
+    echo -e "  ${C}└──────────────────────────────────────────────────────┘${X}"
+    echo ""
+}
+
+log_info() {
+    echo -e "  ${C}  ➜${X}  ${W}$1${X}"
+}
+
+log_success() {
+    echo -e "  ${G}  ✔${X}  ${G}$1${X}"
+}
+
+log_warn() {
+    echo -e "  ${Y}  ⚠${X}  ${Y}$1${X}"
+}
+
+log_error() {
+    echo -e "  ${R}  ✘${X}  ${R}$1${X}"
+}
+
+fail() {
+    log_error "$1"
+    echo ""
+    exit 1
+}
+
+# ═══════════════ KIỂM TRA TERMUX ═══════════════
+if [ -z "$PREFIX" ] || [ ! -d "$PREFIX" ]; then
+    echo "Script này chỉ hỗ trợ Termux."
+    exit 1
+fi
+
+draw_header
+
+# ═══════════════ BƯỚC 1: STORAGE ═══════════════
+draw_step 1 4 "Cấp quyền truy cập bộ nhớ" 15
+
+cd "$HOME" || exit 1
+
+log_info "Đang yêu cầu quyền truy cập bộ nhớ..."
+termux-setup-storage
+
+sleep 3
+
+if [ ! -d "$HOME/storage" ]; then
+    log_warn "Chưa xác nhận được quyền bộ nhớ. Hãy kiểm tra quyền Termux."
+else
+    log_success "Đã kết nối bộ nhớ"
+fi
+
+echo ""
+
+# ═══════════════ BƯỚC 2: UPDATE ═══════════════
+draw_step 2 4 "Cập nhật hệ thống" 35
+
+log_info "Đang cập nhật danh sách package..."
+pkg update -y || fail "Không thể cập nhật package"
+
+log_success "Đã cập nhật package"
+
+log_info "Đang nâng cấp hệ thống..."
+pkg upgrade -y || fail "Không thể nâng cấp package"
+
+log_success "Đã nâng cấp hệ thống"
+
+echo ""
+
+# ═══════════════ BƯỚC 3: CÀI ĐẶT MÔI TRƯỜNG ═══════════════
+draw_step 3 4 "Tự động cài Python và thư viện" 65
+
+# Tự động cài Python
+if ! command -v python >/dev/null 2>&1; then
+    log_info "Chưa có Python. Đang tự động cài..."
+    pkg install python -y || fail "Cài Python thất bại"
+else
+    log_success "Python đã tồn tại"
+fi
+
+# Xác nhận Python
+command -v python >/dev/null 2>&1 || fail "Không tìm thấy Python"
+
+log_success "Python: $(python --version)"
+
+# Cài các package cần thiết
+for package in curl procps tsu; do
+    if ! dpkg -s "$package" >/dev/null 2>&1; then
+        log_info "Đang cài $package..."
+        pkg install "$package" -y || fail "Không thể cài $package"
+    else
+        log_success "$package đã được cài"
+    fi
+done
+
+# Cài Pillow
+if ! python -c "from PIL import Image" >/dev/null 2>&1; then
+    log_info "Đang cài Pillow..."
+    pip install Pillow || fail "Cài Pillow thất bại"
+else
+    log_success "Pillow đã tồn tại"
+fi
+
+log_success "Hoàn tất môi trường Python"
+
+echo ""
+
+# ═══════════════ BƯỚC 4: TẢI TOOL ═══════════════
+draw_step 4 4 "Tải Tool-Rejoin.py" 95
+
+mkdir -p /sdcard/Download || fail "Không tạo được thư mục Download"
+
+TOOL_URL="https://raw.githubusercontent.com/tdat-0303/Tool-Rejoin/refs/heads/main/Tool-Rejoin.py"
+TOOL_PATH="/sdcard/Download/Tool-Rejoin.py"
+
+log_info "Đang tải Tool từ GitHub..."
+
+curl -fL "$TOOL_URL" -o "$TOOL_PATH" || fail "Tải Tool thất bại"
+
+[ -s "$TOOL_PATH" ] || fail "File Tool bị trống"
+
+log_success "Đã tải Tool thành công"
+
+echo ""
+
+# ═══════════════ HOÀN TẤT ═══════════════
+clear
+draw_header
+
+echo -e "  ${G}${B}╔══════════════════════════════════════════════════════╗${X}"
+echo -e "  ${G}${B}║${X}                                                      ${G}${B}║${X}"
+echo -e "  ${G}${B}║${X}       ✔ CÀI ĐẶT HOÀN TẤT THÀNH CÔNG ✔             ${G}${B}║${X}"
+echo -e "  ${G}${B}║${X}                                                      ${G}${B}║${X}"
+echo -e "  ${G}${B}╚══════════════════════════════════════════════════════╝${X}"
+
+echo ""
+echo -e "  ${Y}${B}▶ THÔNG TIN CÀI ĐẶT:${X}"
+echo -e "  ${W}  Python: ${G}$(python --version)${X}"
+echo -e "  ${W}  Pillow: ${G}Đã cài đặt${X}"
+echo -e "  ${W}  Tool:   ${G}Đã tải xuống${X}"
+
+echo ""
+echo -e "  ${Y}${B}▶ LỆNH CHẠY TOOL:${X}"
+echo ""
+echo -e "  ${C}cd /sdcard/Download && python Tool-Rejoin.py${X}"
+echo ""
+echo -e "  ${D}TDAT Dev · Auto Installer v2.1${X}"
+echo ""
